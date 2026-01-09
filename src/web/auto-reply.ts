@@ -172,6 +172,7 @@ function buildMentionConfig(cfg: ReturnType<typeof loadConfig>): MentionConfig {
 function isBotMentioned(
   msg: WebInboundMsg,
   mentionCfg: MentionConfig,
+  authDir?: string,
 ): boolean {
   const clean = (text: string) =>
     // Remove zero-width and directionality markers WhatsApp injects around display names
@@ -181,7 +182,7 @@ function isBotMentioned(
 
   if (msg.mentionedJids?.length && !isSelfChat) {
     const normalizedMentions = msg.mentionedJids
-      .map((jid) => jidToE164(jid) ?? jid)
+      .map((jid) => jidToE164(jid, authDir) ?? jid)
       .filter(Boolean);
     if (msg.selfE164 && normalizedMentions.includes(msg.selfE164)) return true;
     if (msg.selfJid && msg.selfE164) {
@@ -213,8 +214,9 @@ function isBotMentioned(
 function debugMention(
   msg: WebInboundMsg,
   mentionCfg: MentionConfig,
+  authDir?: string,
 ): { wasMentioned: boolean; details: Record<string, unknown> } {
-  const result = isBotMentioned(msg, mentionCfg);
+  const result = isBotMentioned(msg, mentionCfg, authDir);
   const details = {
     from: msg.from,
     body: msg.body,
@@ -1130,7 +1132,7 @@ export async function monitorWebProvider(
           // In direct chats, `msg.from` is already the canonical conversation id,
           // which is an E.164 string (e.g. "+1555"). Only fall back to JID parsing
           // when we were handed a JID-like string.
-          if (msg.from.includes("@")) return jidToE164(msg.from);
+          if (msg.from.includes("@")) return jidToE164(msg.from, account.authDir);
           return normalizeE164(msg.from);
         })();
         if (to) {
@@ -1297,7 +1299,7 @@ export async function monitorWebProvider(
                   return normalizeE164(msg.senderE164) ?? msg.senderE164;
                 }
                 if (msg.from.includes("@")) {
-                  return jidToE164(msg.from) ?? msg.from;
+                  return jidToE164(msg.from, account.authDir) ?? msg.from;
                 }
                 return normalizeE164(msg.from) ?? msg.from;
               })();
@@ -1395,7 +1397,7 @@ export async function monitorWebProvider(
             groupHistories.set(groupHistoryKey, history);
           }
 
-          const mentionDebug = debugMention(msg, mentionConfig);
+          const mentionDebug = debugMention(msg, mentionConfig, account.authDir);
           replyLogger.debug(
             {
               conversationId,

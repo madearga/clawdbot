@@ -97,6 +97,21 @@ describe("jidToE164", () => {
     expect(jidToE164("123@lid")).toBe("+5551234");
     spy.mockRestore();
   });
+
+  it("maps @lid using reverse mapping file with authDir", () => {
+    const authDir = "/test/auth/dir";
+    const mappingPath = path.join(authDir, "lid-mapping-456_reverse.json");
+    const original = fs.readFileSync;
+    const spy = vi
+      .spyOn(fs, "readFileSync")
+      // biome-ignore lint/suspicious/noExplicitAny: forwarding to native signature
+      .mockImplementation((path: any, encoding?: any) => {
+        if (path === mappingPath) return `"555456"`;
+        return original(path, encoding);
+      });
+    expect(jidToE164("456@lid", authDir)).toBe("+555456");
+    spy.mockRestore();
+  });
 });
 
 describe("resolveUserPath", () => {

@@ -61,7 +61,7 @@ export function toWhatsappJid(number: string): string {
   return `${digits}@s.whatsapp.net`;
 }
 
-export function jidToE164(jid: string): string | null {
+export function jidToE164(jid: string, authDir?: string): string | null {
   // Convert a WhatsApp JID (with optional device suffix, e.g. 1234:1@s.whatsapp.net) back to +1234.
   const match = jid.match(/^(\d+)(?::\d+)?@s\.whatsapp\.net$/);
   if (match) {
@@ -74,7 +74,9 @@ export function jidToE164(jid: string): string | null {
   if (lidMatch) {
     const lid = lidMatch[1];
     try {
-      const mappingPath = `${CONFIG_DIR}/credentials/lid-mapping-${lid}_reverse.json`;
+      const mappingPath = authDir
+        ? path.join(authDir, `lid-mapping-${lid}_reverse.json`)
+        : `${CONFIG_DIR}/credentials/lid-mapping-${lid}_reverse.json`;
       const data = fs.readFileSync(mappingPath, "utf8");
       const phone = JSON.parse(data);
       if (phone) return `+${phone}`;

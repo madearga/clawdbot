@@ -111,7 +111,7 @@ export async function monitorWebInbox(options: {
     );
   }
   const selfJid = sock.user?.id;
-  const selfE164 = selfJid ? jidToE164(selfJid) : null;
+  const selfE164 = selfJid ? jidToE164(selfJid, options.authDir) : null;
   const seen = new Set<string>();
   const groupMetaCache = new Map<
     string,
@@ -126,7 +126,7 @@ export async function monitorWebInbox(options: {
       const meta = await sock.groupMetadata(jid);
       const participants =
         meta.participants
-          ?.map((p) => jidToE164(p.id) ?? p.id)
+          ?.map((p) => jidToE164(p.id, options.authDir) ?? p.id)
           .filter(Boolean) ?? [];
       const entry = {
         subject: meta.subject,
@@ -159,12 +159,12 @@ export async function monitorWebInbox(options: {
         continue;
       const group = isJidGroup(remoteJid);
       const participantJid = msg.key?.participant ?? undefined;
-      const from = group ? remoteJid : jidToE164(remoteJid);
+      const from = group ? remoteJid : jidToE164(remoteJid, options.authDir);
       // Skip if we still can't resolve an id to key conversation
       if (!from) continue;
       const senderE164 = group
         ? participantJid
-          ? jidToE164(participantJid)
+          ? jidToE164(participantJid, options.authDir)
           : null
         : from;
       let groupSubject: string | undefined;
@@ -332,6 +332,7 @@ export async function monitorWebInbox(options: {
       }
       const replyContext = describeReplyContext(
         msg.message as proto.IMessage | undefined,
+        options.authDir,
       );
       let mediaPath: string | undefined;
       let mediaType: string | undefined;
@@ -764,7 +765,10 @@ export function extractLocationData(
   return null;
 }
 
-function describeReplyContext(rawMessage: proto.IMessage | undefined): {
+function describeReplyContext(
+  rawMessage: proto.IMessage | undefined,
+  authDir?: string,
+): {
   id?: string;
   body: string;
   sender: string;
@@ -795,7 +799,7 @@ function describeReplyContext(rawMessage: proto.IMessage | undefined): {
   }
   const senderJid = contextInfo?.participant ?? undefined;
   const senderE164 = senderJid
-    ? (jidToE164(senderJid) ?? senderJid)
+    ? (jidToE164(senderJid, authDir) ?? senderJid)
     : undefined;
   const sender = senderE164 ?? "unknown sender";
   return {

@@ -396,14 +396,15 @@ export async function logoutWeb(params: {
 export function readWebSelfId(authDir: string = resolveDefaultWebAuthDir()) {
   // Read the cached WhatsApp Web identity (jid + E.164) from disk if present.
   try {
-    const credsPath = resolveWebCredsPath(resolveUserPath(authDir));
+    const resolvedAuthDir = resolveUserPath(authDir);
+    const credsPath = resolveWebCredsPath(resolvedAuthDir);
     if (!fsSync.existsSync(credsPath)) {
       return { e164: null, jid: null } as const;
     }
     const raw = fsSync.readFileSync(credsPath, "utf-8");
     const parsed = JSON.parse(raw) as { me?: { id?: string } } | undefined;
     const jid = parsed?.me?.id ?? null;
-    const e164 = jid ? jidToE164(jid) : null;
+    const e164 = jid ? jidToE164(jid, resolvedAuthDir) : null;
     return { e164, jid } as const;
   } catch {
     return { e164: null, jid: null } as const;
